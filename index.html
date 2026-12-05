@@ -1,0 +1,232 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAWAIL ♡ Mon univers familial</title>
+<style>
+:root {
+  --pink:#f5dce7; --lilac:#e9e1f7;
+  --cream:#fffaf4; --text:#66566d;
+  --white:#fff;
+}
+* {box-sizing:border-box}
+body {
+ margin:0;background:var(--cream);color:var(--text);
+ font-family:Arial,sans-serif;
+}
+header {
+ padding:22px;text-align:center;
+ background:linear-gradient(120deg,var(--pink),var(--lilac));
+}
+header h1 {margin:0;font-size:34px;letter-spacing:4px}
+header p {margin:8px 0 0}
+nav {
+ display:flex;justify-content:center;flex-wrap:wrap;
+ gap:8px;padding:14px;background:white;
+ position:sticky;top:0;z-index:2;
+}
+nav button,.action {
+ border:0;border-radius:20px;padding:11px 16px;
+ background:var(--lilac);color:var(--text);
+ cursor:pointer;font-weight:bold;
+}
+nav button.active {background:var(--pink)}
+main {max-width:950px;margin:25px auto;padding:15px}
+.page {display:none}
+.page.active {display:block}
+h2 {color:#a477a3}
+.panel,.card {
+ background:white;border-radius:18px;padding:20px;
+ margin-bottom:16px;box-shadow:0 3px 15px #8e739015;
+}
+input,textarea,select {
+ width:100%;padding:12px;border:1px solid #eaddec;
+ border-radius:12px;margin:7px 0;
+ font:inherit;color:var(--text);
+}
+textarea {min-height:90px;resize:vertical}
+.action {margin-top:8px;background:var(--pink)}
+.grid {
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+ gap:15px;
+}
+.photo {
+ background:var(--lilac);border-radius:15px;
+ padding:25px;text-align:center;min-height:130px;
+}
+.small {font-size:13px;color:#987f9d}
+footer {text-align:center;padding:25px;color:#987f9d}
+</style>
+</head>
+<body>
+<header>
+ <h1>KAWAIL ♡</h1>
+ <p>Notre petit univers de famille 🌷</p>
+</header>
+
+<nav>
+ <button class="active" data-page="home">🏡 Accueil</button>
+ <button data-page="journal">📔 Journal</button>
+ <button data-page="create">🎀 Créer une carte</button>
+ <button data-page="messages">💌 Messages</button>
+ <button data-page="favorites">⭐ Favoris</button>
+ <button data-page="images">🖼️ Images</button>
+</nav>
+
+<main>
+<section id="home" class="page active">
+ <div class="panel">
+  <h2>Bienvenue dans KAWAIL ♡</h2>
+  <p>Un endroit doux pour partager nos idées et nos souvenirs.</p>
+  <div class="grid">
+   <div class="photo">🌸<h3>Notre journal</h3><p>Nos petits moments</p></div>
+   <div class="photo">💗<h3>Notre famille</h3><p>Un espace à partager</p></div>
+   <div class="photo">🧁<h3>Notre créativité</h3><p>Des cartes personnalisées</p></div>
+  </div>
+ </div>
+ <h2>Dernières publications</h2>
+ <div id="feed"></div>
+</section>
+
+<section id="journal" class="page">
+ <h2>📔 Notre journal</h2>
+ <div class="panel">
+  <p>Retrouve ici les cartes et souvenirs créés.</p>
+  <div id="journalList"></div>
+ </div>
+</section>
+
+<section id="create" class="page">
+ <h2>🎀 Créer une jolie carte</h2>
+ <div class="panel">
+  <label>Titre de ta carte</label>
+  <input id="title" placeholder="Ex : Une belle journée 🌷">
+  <label>Ton petit souvenir</label>
+  <textarea id="content" placeholder="Raconte ton moment..."></textarea>
+  <label>Choisis une ambiance</label>
+  <select id="theme">
+   <option>🌸 Rose poudré</option>
+   <option>💜 Lilas</option>
+   <option>🤍 Crème</option>
+   <option>🩵 Bleu pastel</option>
+  </select>
+  <button class="action" onclick="createCard()">Créer ma carte ♡</button>
+ </div>
+</section>
+
+<section id="messages" class="page">
+ <h2>💌 Petit espace messages</h2>
+ <div class="panel">
+  <p class="small">Démonstration locale : ces messages ne sont pas transmis aux autres membres.</p>
+  <input id="sender" placeholder="Ton prénom ou pseudo">
+  <textarea id="message" placeholder="Écris ton message..."></textarea>
+  <button class="action" onclick="sendMessage()">Envoyer</button>
+  <div id="messageList"></div>
+ </div>
+</section>
+
+<section id="favorites" class="page">
+ <h2>⭐ Mes cartes favorites</h2>
+ <div id="favoriteList"></div>
+</section>
+
+<section id="images" class="page">
+ <h2>🖼️ Chercher des images</h2>
+ <div class="panel">
+  <input id="imageQuery" placeholder="Ex : fleurs pastel, ciel rose...">
+  <button class="action" onclick="searchImages()">Rechercher des images</button>
+  <p class="small">La recherche s'ouvre sur Unsplash dans un nouvel onglet.</p>
+ </div>
+</section>
+</main>
+
+<footer>Fait avec ♡ pour notre famille — KAWAIL 🌷</footer>
+
+<script>
+const get = key => JSON.parse(localStorage.getItem(key)||"[]");
+const save = (key,data) => localStorage.setItem(key,JSON.stringify(data));
+
+document.querySelectorAll("nav button").forEach(button=>{
+ button.addEventListener("click",()=>{
+  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  button.classList.add("active");
+  document.getElementById(button.dataset.page).classList.add("active");
+  render();
+ });
+});
+
+function createCard(){
+ const title=document.getElementById("title").value.trim();
+ const content=document.getElementById("content").value.trim();
+ const theme=document.getElementById("theme").value;
+ if(!title||!content){alert("Ajoute un titre et un souvenir !");return}
+ const cards=get("cards");
+ cards.unshift({id:Date.now(),title,content,theme});
+ save("cards",cards);
+ document.getElementById("title").value="";
+ document.getElementById("content").value="";
+ alert("Ta carte est créée ! ♡");
+ render();
+}
+
+function sendMessage(){
+ const sender=document.getElementById("sender").value.trim();
+ const message=document.getElementById("message").value.trim();
+ if(!sender||!message){alert("Complète les deux champs !");return}
+ const messages=get("messages");
+ messages.unshift({sender,message});
+ save("messages",messages);
+ document.getElementById("message").value="";
+ render();
+}
+
+function favorite(id){
+ const favorites=get("favorites");
+ if(!favorites.includes(id))favorites.push(id);
+ else favorites.splice(favorites.indexOf(id),1);
+ save("favorites",favorites);
+ render();
+}
+
+function cardHTML(card){
+ const fav=get("favorites").includes(card.id);
+ return `<article class="card">
+ <div class="small">${card.theme}</div>
+ <h3>${escapeHTML(card.title)}</h3>
+ <p>${escapeHTML(card.content)}</p>
+ <button class="action" onclick="favorite(${card.id})">${fav?"★ Favori":"☆ Ajouter aux favoris"}</button>
+ </article>`;
+}
+
+function escapeHTML(value){
+ return value.replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+function render(){
+ const cards=get("cards");
+ const favorites=get("favorites");
+ document.getElementById("feed").innerHTML=cards.length
+ ?cards.map(cardHTML).join(""):"<p>Nos premiers souvenirs apparaîtront ici 🌸</p>";
+ document.getElementById("journalList").innerHTML=cards.length
+ ?cards.map(cardHTML).join(""):"<p>Ton journal est encore vide.</p>";
+ document.getElementById("favoriteList").innerHTML=cards
+ .filter(c=>favorites.includes(c.id)).map(cardHTML).join("")
+ ||"<p>Ajoute tes cartes préférées ici ⭐</p>";
+ document.getElementById("messageList").innerHTML=get("messages")
+ .map(m=>`<div class="card"><b>${escapeHTML(m.sender)}</b><p>${escapeHTML(m.message)}</p></div>`).join("");
+}
+
+function searchImages(){
+ const query=document.getElementById("imageQuery").value.trim();
+ if(!query){alert("Écris un mot à rechercher !");return}
+ window.open("https://unsplash.com/s/photos/"+encodeURIComponent(query)," _blank");
+}
+render();
+</script>
+</body>
+</html>
